@@ -1,6 +1,34 @@
-import React from 'react';
+import { useState, useEffect } from 'react';
+import { Play } from 'lucide-react';
+import axios from 'axios';
+
+interface Track {
+    id: number;
+    title: string;
+    artist: string;
+    audioUrl: string;
+}
 
 const Home = () => {
+    const [tracks, setTracks] = useState<Track[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchTracks = async () => {
+            try {
+                // Fetch tracks from the mock search endpoint
+                const res = await axios.get('http://localhost:5000/api/tracks/search?query=all');
+                setTracks(res.data);
+            } catch (error) {
+                console.error('Error fetching tracks:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchTracks();
+    }, []);
+
     return (
         <div className="text-white">
             <h2 className="text-3xl font-bold mb-6">Good evening</h2>
@@ -15,18 +43,26 @@ const Home = () => {
             </div>
 
             <h3 className="text-2xl font-bold mb-4">Made for you</h3>
-            <div className="flex gap-6 overflow-x-auto pb-4">
-                {/* Horizontal list */}
-                {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="bg-[#181818] p-4 rounded-md hover:bg-[#282828] transition-colors cursor-pointer w-[180px] shrink-0 group">
-                        <div className="w-full aspect-square bg-[#333] rounded-md mb-4 shadow-lg relative">
-                            {/* Play button appears on hover */}
+            {loading ? (
+                <div className="text-[#b3b3b3] mb-4">Loading tracks...</div>
+            ) : (
+                <div className="flex gap-6 overflow-x-auto pb-4">
+                    {/* Horizontal list of tracks */}
+                    {tracks.map((track) => (
+                        <div key={track.id} className="bg-[#181818] p-4 rounded-md hover:bg-[#282828] transition-colors cursor-pointer w-[180px] shrink-0 group">
+                            <div className="w-full aspect-square bg-gradient-to-br from-indigo-500 to-purple-500 rounded-md mb-4 shadow-lg relative flex items-center justify-center">
+                                {/* Play button appears on hover */}
+                                <button className="absolute bottom-2 right-2 bg-[#1db954] rounded-full p-3 opacity-0 group-hover:opacity-100 hover:scale-105 transition-all shadow-xl translate-y-2 group-hover:translate-y-0">
+                                    <Play size={20} fill="black" color="black" className="ml-1" />
+                                </button>
+                                <span className="text-4xl">🎵</span>
+                            </div>
+                            <h4 className="font-bold mb-1 truncate">{track.title}</h4>
+                            <p className="text-sm text-[#b3b3b3] line-clamp-2">{track.artist}</p>
                         </div>
-                        <h4 className="font-bold mb-1 truncate">Discover Weekly</h4>
-                        <p className="text-sm text-[#b3b3b3] line-clamp-2">Your weekly mixtape of fresh music.</p>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 };

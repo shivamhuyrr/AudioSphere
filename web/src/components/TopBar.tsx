@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const TopBar = () => {
     return (

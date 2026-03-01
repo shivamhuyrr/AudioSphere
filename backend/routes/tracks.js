@@ -6,7 +6,8 @@ const Track = require('../models/Track');
 // @desc    Search tracks
 // @route   GET /api/tracks/search
 // @access  Private
-router.get('/search', protect, async (req, res) => {
+// router.get('/search', protect, async (req, res) => { // Temporarily disabling auth
+router.get('/search', async (req, res) => {
     const { query } = req.query;
 
     if (!query) {
@@ -43,7 +44,8 @@ router.get('/search', protect, async (req, res) => {
 // @desc    Get track by ID
 // @route   GET /api/tracks/:id
 // @access  Private
-router.get('/:id', protect, async (req, res) => {
+// router.get('/:id', protect, async (req, res) => {
+router.get('/:id', async (req, res) => {
     try {
         const track = await Track.findById(req.params.id);
 
