@@ -1,4 +1,6 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -12,8 +14,13 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
+// Serve uploaded personal audio files
+const uploadsDir = path.join(__dirname, 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
+app.use('/uploads', express.static(uploadsDir));
+
 // Database Connection
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/audiosphere', {
+mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/audiosphere', {
     useNewUrlParser: true,
     useUnifiedTopology: true
 })
@@ -22,6 +29,10 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/audiosphere
 
 // Routes
 app.use('/api/tracks', require('./routes/tracks'));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/history', require('./routes/history'));
+app.use('/api/library', require('./routes/library'));
+app.use('/api/audius', require('./routes/audius'));
 
 // Basic Route
 app.get('/', (req, res) => {

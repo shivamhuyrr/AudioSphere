@@ -1,0 +1,107 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { apiUrl } from '../lib/api';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+}
+
+interface AuthContextType {
+  isLoggedIn: boolean;
+  user:        User | null;
+  token:       string | null;
+  isLoading:   boolean;
+  login:       (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  register:    (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logout:      () => void;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+const TOKEN_KEY = 'audiosphere_token';
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user,      setUser]      = useState<User | null>(null);
+  const [token,     setToken]     = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [isLoading, setIsLoading] = useState(false);
+
+  const makeUser = (raw: { id: string; name: string; email: string }): User => ({
+    ...raw,
+    initials: raw.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
+  });
+
+  // Restore session from saved token on boot
+  useEffect(() => {
+    const saved = localStorage.getItem(TOKEN_KEY);
+    if (!saved) return;
+    fetch(apiUrl('/api/auth/me'), { headers: { Authorization: `Bearer ${saved}` } })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data) setUser(makeUser(data));
+        else localStorage.removeItem(TOKEN_KEY);
+      })
+      .catch(() => localStorage.removeItem(TOKEN_KEY));
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const res  = await fetch(apiUrl('/api/auth/login'), {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.message ?? 'Login failed' };
+      localStorage.setItem(TOKEN_KEY, data.token);
+      setToken(data.token);
+      setUser(makeUser(data.user));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error — is the server running?' };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const register = useCallback(async (name: string, email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const res  = await fetch(apiUrl('/api/auth/register'), {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.message ?? 'Registration failed' };
+      localStorage.setItem(TOKEN_KEY, data.token);
+      setToken(data.token);
+      setUser(makeUser(data.user));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error — is the server running?' };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ isLoggedIn: !!user, user, token, isLoading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = (): AuthContextType => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+};

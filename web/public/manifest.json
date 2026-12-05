@@ -1,0 +1,15 @@
+{
+  "name": "AudioSphere",
+  "short_name": "AudioSphere",
+  "description": "Your flat-dark high-fidelity music control center",
+  "theme_color": "#1db954",
+  "background_color": "#040404",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

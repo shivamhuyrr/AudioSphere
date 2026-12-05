@@ -30,10 +30,24 @@ const trackSchema = new mongoose.Schema({
         required: false,
         trim: true
     },
+    coverGradient: {
+        type: String,
+        required: false,
+        trim: true
+    },
     genre: {
         type: String,
         required: false,
         trim: true
+    },
+    isCustom: {
+        type: Boolean,
+        default: false
+    },
+    uploadedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: false
     },
     createdAt: {
         type: Date,

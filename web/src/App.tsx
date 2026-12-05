@@ -1,21 +1,49 @@
+import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { PlayerProvider } from './context/PlayerContext';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import Layout from './components/Layout';
 import Home from './pages/Home';
 import Search from './pages/Search';
 import Library from './pages/Library';
-import Layout from './components/Layout';
+import PlaylistView from './pages/PlaylistView';
+import AlbumView from './pages/AlbumView';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import ShortcutCheatsheet from './components/ShortcutCheatsheet';
+
+// Keyboard shortcuts must be inside PlayerProvider
+const ShortcutsBridge: React.FC<{ onShowCheatsheet: () => void }> = ({ onShowCheatsheet }) => {
+  useKeyboardShortcuts(onShowCheatsheet);
+  return null;
+};
 
 function App() {
-    return (
-        <Router>
+  const [showCheatsheet, setShowCheatsheet] = useState(false);
+
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <PlayerProvider>
+          <Router>
+            <ShortcutsBridge onShowCheatsheet={() => setShowCheatsheet(true)} />
             <Layout>
-                <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/search" element={<Search />} />
-                    <Route path="/library" element={<Library />} />
-                </Routes>
+              <Routes>
+                <Route path="/"                        element={<Home />}         />
+                <Route path="/search"                  element={<Search />}       />
+                <Route path="/library"                 element={<Library />}      />
+                <Route path="/playlist/:id"            element={<PlaylistView />} />
+                <Route path="/album/:name"             element={<AlbumView />}    />
+              </Routes>
             </Layout>
-        </Router>
-    );
+            {showCheatsheet && (
+              <ShortcutCheatsheet onClose={() => setShowCheatsheet(false)} />
+            )}
+          </Router>
+        </PlayerProvider>
+      </ToastProvider>
+    </AuthProvider>
+  );
 }
 
 export default App;

@@ -1,70 +1,289 @@
-import { useState, useEffect } from 'react';
-import { Play } from 'lucide-react';
-import axios from 'axios';
+import React from 'react';
+import { Play, Pause, Clock, MoreHorizontal } from 'lucide-react';
+import { usePlayer } from '../context/PlayerContext';
+import { quickAccess, madeForYou, trending, mockTracks, recentlyPlayed as mockRecentlyPlayed } from '../data/mockData';
+import type { Track } from '../data/mockData';
+import TrackCard from '../components/TrackCard';
+import SectionRow from '../components/SectionRow';
+import TrackContextMenu from '../components/TrackContextMenu';
 
-interface Track {
-    id: number;
-    title: string;
-    artist: string;
-    audioUrl: string;
+const getGreeting = () => {
+  const h = new Date().getHours();
+  if (h >= 5  && h < 12) return 'Good morning';
+  if (h >= 12 && h < 18) return 'Good afternoon';
+  if (h >= 18 && h < 22) return 'Good evening';
+  return 'Good night';
+};
+
+const Home: React.FC = () => {
+  const { playTrack, allTracks, audiusTracks, recentlyPlayed } = usePlayer();
+  const tracksList = allTracks.length > 0 ? allTracks : mockTracks;
+  const uploadedTracks = tracksList.filter(t => t.source === 'upload');
+  const recentList = recentlyPlayed.length > 0 ? recentlyPlayed : mockRecentlyPlayed;
+
+  const handleQuickAccessPlay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Default play first track from general catalog
+    playTrack(tracksList[0], tracksList);
+  };
+
+  return (
+    <div className="space-y-8 select-none text-white animate-fade-in">
+      
+      {/* Greeting and Quick Access items grid */}
+      <div>
+        <div className="mb-4">
+          <h1 className="text-2xl font-black tracking-tight text-white">
+            {getGreeting()}
+          </h1>
+          <p className="text-dark-muted text-xs font-medium mt-1">
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </p>
+        </div>
+
+        {/* Hero banner */}
+        <div className="w-full h-[180px] rounded-xl overflow-hidden mb-6 relative group select-none shadow-lg">
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,#0f2027,#203a43,#2c5364)] opacity-90 transition-opacity duration-700 group-hover:opacity-100" />
+          
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+          
+          <div className="absolute inset-0 p-6 flex flex-col justify-end">
+            <h2 className="text-3xl md:text-4xl font-black tracking-tighter text-white mb-1 shadow-black drop-shadow-md">
+              Your music, your rules.
+            </h2>
+            <p className="text-sm font-medium text-white/80 drop-shadow">
+              Discover, play, and vibe.
+            </p>
+          </div>
+          
+          <button
+            onClick={() => playTrack(tracksList[0], tracksList)}
+            className="absolute bottom-6 right-6 w-12 h-12 rounded-full bg-brand-green text-black flex items-center justify-center shadow-brand-glow/40 hover:scale-105 active:scale-95 transition-all z-10 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 duration-300"
+            aria-label="Play featured mix"
+          >
+            <Play size={20} fill="currentColor" color="currentColor" className="ml-1" />
+          </button>
+        </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {quickAccess.map(item => (
+            <div
+              key={item.id}
+              className="flex items-center gap-3 rounded bg-dark-card border border-white/[0.01] hover:bg-dark-hover hover:border-white/[0.03] overflow-hidden text-left group cursor-pointer transition-all duration-200 hover:shadow-lg"
+              onClick={handleQuickAccessPlay}
+            >
+              {/* Cover coverGradient */}
+              <div
+                className="w-16 h-16 shrink-0 shadow"
+                style={{ background: item.coverGradient }}
+              />
+              <span className="font-bold text-xs pr-2 truncate">{item.name}</span>
+              
+              {/* Play floating trigger button on hover */}
+              <button
+                onClick={handleQuickAccessPlay}
+                className="ml-auto mr-4 w-8 h-8 rounded-full bg-brand-green text-black flex items-center justify-center shadow opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 hover:scale-105 active:scale-95 shadow-brand-glow/20"
+                aria-label={`Play ${item.name}`}
+              >
+                <Play size={14} fill="currentColor" color="currentColor" className="ml-0.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Personal Uploaded MP3s */}
+      {uploadedTracks.length > 0 && (
+        <SectionRow title="Your Uploads" onSeeAll={() => {}}>
+          {uploadedTracks.map(track => (
+            <TrackCard key={track.id} track={track} queue={uploadedTracks} />
+          ))}
+        </SectionRow>
+      )}
+
+      {/* Live Audius Catalog */}
+      {audiusTracks.length > 0 && (
+        <SectionRow title="Trending on Audius" onSeeAll={() => {}}>
+          {audiusTracks.map(track => (
+            <TrackCard key={track.id} track={track} queue={audiusTracks} />
+          ))}
+        </SectionRow>
+      )}
+
+      {/* Made for You Horizontal scroller tray */}
+      <SectionRow title="Made for You" onSeeAll={() => {}}>
+        {madeForYou.map(track => (
+          <TrackCard key={track.id} track={track} queue={madeForYou} />
+        ))}
+      </SectionRow>
+
+      {/* Recently Played scroller tray */}
+      <SectionRow title="Recently Played" onSeeAll={() => {}}>
+        {recentList.map(track => (
+          <TrackCard key={track.id} track={track} queue={recentList} />
+        ))}
+      </SectionRow>
+
+      {/* Trending scroller tray */}
+      <SectionRow title="Trending Now" onSeeAll={() => {}}>
+        {trending.map(track => (
+          <TrackCard key={track.id} track={track} queue={trending} />
+        ))}
+      </SectionRow>
+
+      {/* Tracks catalog lists */}
+      <section className="space-y-4">
+        <h3 className="text-lg font-black tracking-tight text-white">
+          All Tracks
+        </h3>
+        
+        <div className="bg-dark-card border border-dark-border rounded-md overflow-hidden p-1 shadow-sm">
+          {/* Header row */}
+          <div className="grid grid-cols-[16px_4fr_3fr_40px_1fr] gap-4 px-4 py-2 text-[10px] font-bold text-dark-muted uppercase tracking-widest border-b border-dark-border select-none">
+            <span>#</span>
+            <span>Title</span>
+            <span>Album</span>
+            <span></span>
+            <span className="flex justify-end pr-1">
+              <Clock size={12} />
+            </span>
+          </div>
+
+          {/* List items */}
+          <div className="divide-y divide-dark-border/40">
+            {tracksList.map((track, idx) => (
+              <TrackRow
+                key={track.id}
+                track={track}
+                index={idx + 1}
+                queue={tracksList}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+    </div>
+  );
+};
+
+/* Track Row component definition */
+interface TrackRowProps {
+  track: Track;
+  index: number;
+  queue: Track[];
 }
 
-const Home = () => {
-    const [tracks, setTracks] = useState<Track[]>([]);
-    const [loading, setLoading] = useState(true);
+const TrackRow: React.FC<TrackRowProps> = ({ track, index, queue }) => {
+  const { playTrack, currentTrack, isPlaying, togglePlay } = usePlayer();
+  const isActive = currentTrack?.id === track.id;
+  const [menuPos, setMenuPos] = React.useState<{ x: number; y: number } | null>(null);
 
-    useEffect(() => {
-        const fetchTracks = async () => {
-            try {
-                // Fetch tracks from the mock search endpoint
-                const res = await axios.get('http://localhost:5000/api/tracks/search?query=all');
-                setTracks(res.data);
-            } catch (error) {
-                console.error('Error fetching tracks:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setMenuPos({ x: e.clientX, y: e.clientY });
+  };
 
-        fetchTracks();
-    }, []);
+  const handleRowClick = () => {
+    if (isActive) {
+      togglePlay();
+    } else {
+      playTrack(track, queue);
+    }
+  };
 
-    return (
-        <div className="text-white">
-            <h2 className="text-3xl font-bold mb-6">Good evening</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
-                {/* Quick access cards */}
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                    <div key={i} className="bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors rounded-md flex items-center overflow-hidden cursor-pointer group">
-                        <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-500 shrink-0"></div>
-                        <span className="font-bold px-4 truncate">Daily Mix {i}</span>
-                    </div>
-                ))}
-            </div>
+  return (
+    <>
+    <div
+      onClick={handleRowClick}
+      onContextMenu={handleContextMenu}
+      className="grid grid-cols-[16px_4fr_3fr_40px_1fr] gap-4 px-4 py-2.5 items-center cursor-pointer group hover:bg-dark-hover transition-colors rounded relative"
+      role="button"
+      tabIndex={0}
+      aria-label={`Play ${track.title}`}
+    >
+      {/* Index number or equalizer bars */}
+      <div className="text-center">
+        {isActive && isPlaying ? (
+          <div className="eq-bars justify-center">
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : (
+          <span className={`text-xs font-semibold tabular-nums ${isActive ? 'text-brand-green' : 'text-dark-muted'} group-hover:hidden`}>
+            {index}
+          </span>
+        )}
+        
+        {/* Play/Pause hover icon */}
+        <button className="hidden group-hover:flex items-center justify-center mx-auto text-white">
+          {isActive && isPlaying ? (
+            <Pause size={12} fill="currentColor" color="currentColor" />
+          ) : (
+            <Play size={12} fill="currentColor" color="currentColor" className="ml-0.5" />
+          )}
+        </button>
+      </div>
 
-            <h3 className="text-2xl font-bold mb-4">Made for you</h3>
-            {loading ? (
-                <div className="text-[#b3b3b3] mb-4">Loading tracks...</div>
-            ) : (
-                <div className="flex gap-6 overflow-x-auto pb-4">
-                    {/* Horizontal list of tracks */}
-                    {tracks.map((track) => (
-                        <div key={track.id} className="bg-[#181818] p-4 rounded-md hover:bg-[#282828] transition-colors cursor-pointer w-[180px] shrink-0 group">
-                            <div className="w-full aspect-square bg-gradient-to-br from-indigo-500 to-purple-500 rounded-md mb-4 shadow-lg relative flex items-center justify-center">
-                                {/* Play button appears on hover */}
-                                <button className="absolute bottom-2 right-2 bg-[#1db954] rounded-full p-3 opacity-0 group-hover:opacity-100 hover:scale-105 transition-all shadow-xl translate-y-2 group-hover:translate-y-0">
-                                    <Play size={20} fill="black" color="black" className="ml-1" />
-                                </button>
-                                <span className="text-4xl">🎵</span>
-                            </div>
-                            <h4 className="font-bold mb-1 truncate">{track.title}</h4>
-                            <p className="text-sm text-[#b3b3b3] line-clamp-2">{track.artist}</p>
-                        </div>
-                    ))}
-                </div>
-            )}
+      {/* Cover image, Title, Artist info */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          className="w-10 h-10 rounded shrink-0 border border-white/5 overflow-hidden relative"
+          style={{ background: track.coverGradient }}
+        >
+          {track.artworkUrl && (
+            <img
+              src={track.artworkUrl}
+              alt={track.title}
+              loading="lazy"
+              className="w-full h-full object-cover"
+              onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            />
+          )}
         </div>
-    );
+        <div className="min-w-0">
+          <p className={`text-xs font-bold truncate leading-tight ${isActive ? 'text-brand-green' : 'text-white'}`}>
+            {track.title}
+          </p>
+          <p className="text-[10px] text-dark-muted font-medium truncate mt-1">
+            {track.artist}
+          </p>
+        </div>
+      </div>
+
+      {/* Album name */}
+      <p className="text-xs text-dark-muted font-medium truncate">
+        {track.album}
+      </p>
+
+      {/* Context Menu Button */}
+      <button 
+        className="opacity-0 group-hover:opacity-100 text-dark-muted hover:text-white transition-opacity flex justify-center"
+        onClick={(e) => {
+          e.stopPropagation();
+          setMenuPos({ x: e.clientX, y: e.clientY });
+        }}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+
+      {/* Track duration */}
+      <p className="text-xs text-dark-muted font-semibold text-right tabular-nums pr-1">
+        {track.duration}
+      </p>
+
+    </div>
+    {menuPos && (
+      <TrackContextMenu
+        track={track}
+        x={menuPos.x}
+        y={menuPos.y}
+        onClose={() => setMenuPos(null)}
+      />
+    )}
+    </>
+  );
 };
 
 export default Home;

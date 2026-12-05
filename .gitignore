@@ -15,8 +15,16 @@ node_modules/
 
 # Build
 dist/
+dev-dist/
 build/
 out/
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# Uploaded personal audio files
+backend/uploads/
 
 # OS
 .DS_Store

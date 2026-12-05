@@ -1,59 +1,166 @@
-import { Home, Search, Library, PlusSquare, Heart } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Home, Search, Library, Plus, Heart, Music, Upload } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { mockPlaylists } from '../data/mockData';
+import { usePlayer } from '../context/PlayerContext';
+import UploadModal from './UploadModal';
 
-const Sidebar = () => {
-    const location = useLocation();
+const Sidebar: React.FC = () => {
+  const location  = useLocation();
+  const navigate  = useNavigate();
+  const isActive  = (path: string) => location.pathname === path;
+  const { userPlaylists, createPlaylist, playTrack, allTracks } = usePlayer();
+  const [showUpload, setShowUpload] = useState(false);
 
-    const isActive = (path: string) => location.pathname === path;
+  const handleCreatePlaylist = () => {
+    const name = window.prompt('Playlist name:');
+    if (!name?.trim()) return;
+    const pl = createPlaylist(name.trim());
+    navigate(`/playlist/${pl.id}`);
+  };
 
-    const NavItem = ({ to, icon: Icon, label }: { to: string, icon: any, label: string }) => (
-        <Link
-            to={to}
-            className={`flex items-center gap-4 px-4 py-3 transition-colors ${isActive(to) ? 'text-white' : 'text-[#b3b3b3] hover:text-white'
-                }`}
-        >
-            <Icon size={24} strokeWidth={isActive(to) ? 3 : 2} />
-            <span className={`font-medium ${isActive(to) ? 'font-bold' : ''}`}>{label}</span>
+  return (
+    <aside className="w-60 bg-black border-r border-dark-border flex flex-col h-full shrink-0 select-none">
+
+      {/* Brand logo */}
+      <div className="px-6 py-6">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="w-8 h-8 rounded-full bg-brand-green flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shadow-brand-glow">
+            <Music size={16} className="text-black" strokeWidth={2.5} />
+          </div>
+          <span className="text-lg font-black text-white tracking-tight">
+            Audio<span className="text-brand-green">Sphere</span>
+          </span>
         </Link>
-    );
+      </div>
 
-    return (
-        <div className="w-[240px] bg-black flex flex-col h-full pt-6">
-            <div className="px-6 mb-6">
-                <h1 className="text-2xl font-bold text-white tracking-tight">AudioSphere</h1>
-            </div>
+      {/* Navigation */}
+      <nav className="px-2.5 space-y-1">
+        {[
+          { to: '/',        icon: Home,    label: 'Home'         },
+          { to: '/search',  icon: Search,  label: 'Search'       },
+          { to: '/library', icon: Library, label: 'Your Library' },
+        ].map(({ to, icon: Icon, label }) => (
+          <Link
+            key={to}
+            to={to}
+            className={`flex items-center gap-4 px-4 py-2.5 text-sm font-semibold rounded-md transition-colors ${
+              isActive(to)
+                ? 'text-white bg-dark-hover'
+                : 'text-dark-muted hover:text-white hover:bg-dark-hover/60'
+            }`}
+          >
+            <Icon size={18} strokeWidth={isActive(to) ? 2.5 : 2} />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
-            <nav className="flex-1">
-                <div className="mb-6">
-                    <NavItem to="/" icon={Home} label="Home" />
-                    <NavItem to="/search" icon={Search} label="Search" />
-                    <NavItem to="/library" icon={Library} label="Your Library" />
-                </div>
+      <div className="mx-4 my-4 border-t border-dark-border" />
 
-                <div className="mt-6 px-4">
-                    <button className="flex items-center gap-4 px-4 py-2 text-[#b3b3b3] hover:text-white w-full transition-colors group">
-                        <div className="w-6 h-6 bg-[#b3b3b3] group-hover:bg-white flex items-center justify-center rounded-[2px] text-black">
-                            <PlusSquare size={16} fill="currentColor" />
-                        </div>
-                        <span className="font-medium">Create Playlist</span>
-                    </button>
-                    <button className="flex items-center gap-4 px-4 py-2 text-[#b3b3b3] hover:text-white w-full transition-colors group mt-2">
-                        <div className="w-6 h-6 bg-gradient-to-br from-[#450af5] to-[#c4efd9] flex items-center justify-center rounded-[2px] opacity-70 group-hover:opacity-100">
-                            <Heart size={12} fill="white" color="white" />
-                        </div>
-                        <span className="font-medium">Liked Songs</span>
-                    </button>
-                </div>
+      {/* Quick actions */}
+      <div className="px-2.5 space-y-1">
+        <button
+          onClick={handleCreatePlaylist}
+          className="flex items-center gap-4 px-4 py-2.5 text-sm font-semibold text-dark-muted hover:text-white transition-colors w-full rounded-md group"
+        >
+          <div className="w-6 h-6 rounded-md bg-dark-hover group-hover:bg-white flex items-center justify-center transition-colors shrink-0">
+            <Plus size={14} className="text-dark-muted group-hover:text-black transition-colors" strokeWidth={3} />
+          </div>
+          <span>Create Playlist</span>
+        </button>
 
-                <div className="mt-4 px-6 border-t border-[#282828] pt-4">
-                    {/* Playlist scroll list would go here */}
-                    <p className="text-sm text-[#b3b3b3] py-1 cursor-pointer hover:text-white">Chill Vibes</p>
-                    <p className="text-sm text-[#b3b3b3] py-1 cursor-pointer hover:text-white">Rock Classics</p>
-                    <p className="text-sm text-[#b3b3b3] py-1 cursor-pointer hover:text-white">Focus Flow</p>
-                </div>
-            </nav>
+        <Link
+          to="/library"
+          className="flex items-center gap-4 px-4 py-2.5 text-sm font-semibold text-dark-muted hover:text-white transition-colors w-full rounded-md group"
+        >
+          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-indigo-700 to-purple-400 flex items-center justify-center shrink-0 shadow-sm">
+            <Heart size={10} fill="white" className="text-white" />
+          </div>
+          <span>Liked Songs</span>
+        </Link>
+
+        <button
+          onClick={() => setShowUpload(true)}
+          className="flex items-center gap-4 px-4 py-2.5 text-sm font-semibold text-dark-muted hover:text-white transition-colors w-full rounded-md group"
+        >
+          <div className="w-6 h-6 rounded-md bg-brand-green/20 border border-brand-green/40 group-hover:bg-brand-green flex items-center justify-center shrink-0 transition-colors">
+            <Upload size={12} className="text-brand-green group-hover:text-black transition-colors" />
+          </div>
+          <span>Upload MP3</span>
+        </button>
+      </div>
+
+      <div className="mx-4 my-4 border-t border-dark-border" />
+
+      {/* Playlist list */}
+      <div className="flex-1 overflow-y-auto px-2.5 pb-6">
+        <p className="px-4 text-[10px] font-bold text-dark-subtle uppercase tracking-widest mb-3">
+          Playlists
+        </p>
+
+        <div className="space-y-1">
+          {/* Preset playlists (mock) */}
+          {mockPlaylists.map((pl, idx) => (
+            <button
+              key={pl.id}
+              onClick={() => {
+                if (allTracks.length > 0) {
+                  playTrack(allTracks[idx % allTracks.length], allTracks);
+                }
+                navigate('/library');
+              }}
+              className="flex items-center gap-3 px-4 py-2 text-dark-muted hover:text-white hover:bg-dark-hover/40 rounded-md transition-colors w-full text-left group"
+            >
+              <div
+                className="w-7 h-7 rounded shrink-0 border border-white/5"
+                style={{ background: pl.coverGradient }}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold truncate leading-tight">{pl.name}</p>
+                <p className="text-[10px] text-dark-subtle truncate mt-0.5">
+                  {pl.owner} · {pl.trackCount} tracks
+                </p>
+              </div>
+            </button>
+          ))}
+
+          {/* User-created playlists */}
+          {userPlaylists.length > 0 && (
+            <>
+              {mockPlaylists.length > 0 && (
+                <div className="mx-1 my-2 border-t border-dark-border/60" />
+              )}
+              {userPlaylists.map(pl => (
+                <Link
+                  key={pl.id}
+                  to={`/playlist/${pl.id}`}
+                  className={`flex items-center gap-3 px-4 py-2 rounded-md transition-colors w-full group ${
+                    location.pathname === `/playlist/${pl.id}`
+                      ? 'text-white bg-dark-hover'
+                      : 'text-dark-muted hover:text-white hover:bg-dark-hover/60'
+                  }`}
+                >
+                  {/* Gradient cover from first track or default */}
+                  <div className="w-7 h-7 rounded shrink-0 bg-dark-card border border-white/5 flex items-center justify-center">
+                    <Music size={12} className="text-dark-subtle" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold truncate leading-tight">{pl.name}</p>
+                    <p className="text-[10px] text-dark-subtle truncate mt-0.5">
+                      {pl.trackIds.length} {pl.trackIds.length === 1 ? 'track' : 'tracks'}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </>
+          )}
         </div>
-    );
+      </div>
+
+      {showUpload && <UploadModal onClose={() => setShowUpload(false)} />}
+    </aside>
+  );
 };
 
 export default Sidebar;

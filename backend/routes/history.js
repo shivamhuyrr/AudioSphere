@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const History = require('../models/History');
@@ -19,23 +20,32 @@ router.get('/', protect, async (req, res) => {
     }
 });
 
-// @desc    Add track to history
+// @desc    Add track to history (authenticated)
 // @route   POST /api/history
-// @access  Private
-router.post('/', protect, async (req, res) => {
-    const { trackId } = req.body;
+// @access  Private — falls through to public handler below if no token
+router.post('/', async (req, res) => {
+    const { trackId, title, artist } = req.body;
 
-    try {
-        const history = new History({
-            user: req.user._id,
-            track: trackId,
-        });
-
-        await history.save();
-        res.status(201).json(history);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    // Try authenticated save if auth header present
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ') && mongoose.Types.ObjectId.isValid(trackId)) {
+        try {
+            const jwt = require('jsonwebtoken');
+            const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET || 'audiosphere_secret');
+            const history = new History({
+                user: decoded.id,
+                track: trackId,
+            });
+            await history.save();
+            return res.status(201).json(history);
+        } catch (_) {
+            // Token invalid — fall through to anonymous logging
+        }
     }
+
+    // Anonymous play log — just acknowledge (no DB write without user context)
+    console.log(`[history] anonymous play: "${title}" by ${artist} (trackId: ${trackId})`);
+    res.status(200).json({ ok: true, message: 'Play noted (anonymous)' });
 });
 
 // @desc    Get recommendations
