@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Search, User, Settings, LogOut, CreditCard, Bell } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, User, Settings, LogOut, CreditCard, Bell, ShieldCheck } from 'lucide-react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import LoginModal from './LoginModal';
+import AccountModal, { type AccountTab } from './AccountModal';
 
 const TopBar: React.FC = () => {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ const TopBar: React.FC = () => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
+  const [accountTab, setAccountTab] = useState<AccountTab | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') ?? '';
 
@@ -179,19 +181,28 @@ const TopBar: React.FC = () => {
               {showDropdown && (
                 <div className="absolute right-0 top-full mt-2 w-48 bg-[#18181b] border border-dark-border rounded-md shadow-card-glow z-50 overflow-hidden animate-scale-in">
                   {[
-                    { icon: User,       label: 'Profile' },
-                    { icon: CreditCard, label: 'Account' },
-                    { icon: Settings,   label: 'Settings' },
-                  ].map(({ icon: Icon, label }) => (
+                    { icon: User,       label: 'Profile',  tab: 'profile'  as AccountTab },
+                    { icon: CreditCard, label: 'Account',  tab: 'account'  as AccountTab },
+                    { icon: Settings,   label: 'Settings', tab: 'settings' as AccountTab },
+                  ].map(({ icon: Icon, label, tab }) => (
                     <button
                       key={label}
-                      onClick={() => setShowDropdown(false)}
+                      onClick={() => { setShowDropdown(false); setAccountTab(tab); }}
                       className="flex items-center gap-3 w-full px-4 py-2.5 text-xs font-medium text-dark-muted hover:text-white hover:bg-dark-hover transition-colors"
                     >
                       <Icon size={14} />
                       <span>{label}</span>
                     </button>
                   ))}
+                  {user?.isAdmin && (
+                    <button
+                      onClick={() => { setShowDropdown(false); navigate('/admin'); }}
+                      className="flex items-center gap-3 w-full px-4 py-2.5 text-xs font-semibold text-brand-green hover:bg-dark-hover transition-colors"
+                    >
+                      <ShieldCheck size={14} />
+                      <span>Admin Dashboard</span>
+                    </button>
+                  )}
                   <div className="border-t border-dark-border my-1" />
                   <button
                     onClick={() => { logout(); setShowDropdown(false); }}
@@ -212,6 +223,15 @@ const TopBar: React.FC = () => {
         <LoginModal
           initialMode={authModalMode}
           onClose={() => setAuthModalMode(null)}
+        />
+      )}
+
+      {/* Profile / Account / Settings modal */}
+      {accountTab && (
+        <AccountModal
+          initialTab={accountTab}
+          onClose={() => setAccountTab(null)}
+          onOpenAdmin={() => navigate('/admin')}
         />
       )}
     </>

@@ -6,16 +6,21 @@ export interface User {
   name: string;
   email: string;
   initials: string;
+  role?: 'user' | 'admin';
+  isAdmin?: boolean;
+  createdAt?: string;
 }
 
 interface AuthContextType {
-  isLoggedIn: boolean;
-  user:        User | null;
-  token:       string | null;
-  isLoading:   boolean;
-  login:       (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  register:    (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  logout:      () => void;
+  isLoggedIn:     boolean;
+  user:           User | null;
+  token:          string | null;
+  isLoading:      boolean;
+  login:          (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  register:       (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  updateProfile:  (name: string) => Promise<{ ok: boolean; error?: string }>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  logout:         () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -27,7 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token,     setToken]     = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [isLoading, setIsLoading] = useState(false);
 
-  const makeUser = (raw: { id: string; name: string; email: string }): User => ({
+  const makeUser = (raw: { id: string; name: string; email: string; role?: 'user' | 'admin'; isAdmin?: boolean; createdAt?: string }): User => ({
     ...raw,
     initials: raw.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
   });
@@ -87,6 +92,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const updateProfile = useCallback(async (name: string) => {
+    const saved = localStorage.getItem(TOKEN_KEY);
+    if (!saved) return { ok: false, error: 'Not authenticated' };
+    try {
+      const res = await fetch(apiUrl('/api/auth/profile'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saved}` },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.message ?? 'Update failed' };
+      setUser(makeUser(data.user));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error' };
+    }
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const saved = localStorage.getItem(TOKEN_KEY);
+    if (!saved) return { ok: false, error: 'Not authenticated' };
+    try {
+      const res = await fetch(apiUrl('/api/auth/password'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saved}` },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.message ?? 'Password update failed' };
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error' };
+    }
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
@@ -94,7 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn: !!user, user, token, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn: !!user, user, token, isLoading, login, register, updateProfile, changePassword, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -4,8 +4,8 @@
 
 ## Live Demo
 
-* **Web App (Vercel):** _Pending deployment — will be added here once live_
-* **Backend API:** _Pending deployment — will be added here once live_
+* **Web App (Vercel):** https://audio-sphere.vercel.app/
+* **Backend API (Render):** https://audiosphere-rs14.onrender.com
 
 ---
 
@@ -16,17 +16,20 @@
 * **Live Music Discovery & Streaming (Audius API):** Streams trending tracks and real-time search results directly via the Audius v1 API with cover artwork.
 * **Personal MP3 Uploads:** Drag-and-drop audio upload modal (`MP3`, `WAV`, `OGG`, `M4A`, `FLAC`) with automatic filename metadata parsing and duration detection.
 * **Authentication & Cloud Sync:** JWT-based sign-up / login (`LoginModal`) that syncs **Liked Songs**, **Custom Playlists**, **Uploaded MP3s**, and **Listening History** in MongoDB (with automatic `localStorage` fallback when logged out).
+* **Profile, Account & Settings (`AccountModal`):** Edit display name, view listening/library stats, change password, and configure Equalizer, Playback Speed, and Crossfade preferences.
+* **Admin Analytics Dashboard (`/admin`):** Tracks Total Users, Monthly Signups (6-month chart), Daily/Monthly Active Users (DAU/MAU), Cloud Playlists, Uploaded MP3s, Top Played Tracks, and Registered Users.
 * **Web Audio Engine:** Live 3-band Equalizer presets (`Normal`, `Bass Boost`, `Treble`, `Vocal`, `Classical`, `Rock`, `Electronic`), real-time frequency **Visualizer**, playback speed (`0.5x`–`2x`), crossfade, shuffle/repeat, sleep timer, draggable queue, and keyboard shortcuts.
 * **PWA & E2E Testing:** Installable Progressive Web App (`vite-plugin-pwa`) and a 58-test Playwright E2E test suite.
 
 ### Backend API (`backend/`)
 * **Node.js + Express + MongoDB (Mongoose)** server with `cors` and JWT auth middleware (`bcryptjs` + `jsonwebtoken`).
 * **Endpoints:**
-  * `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+  * `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PUT /api/auth/profile`, `PUT /api/auth/password`
   * `GET /api/tracks`, `GET /api/tracks/search`, `GET /api/tracks/:id`, `POST /api/tracks/upload` (`multer`), `DELETE /api/tracks/:id`
   * `GET /api/library`, `POST /api/library/likes/toggle`, `POST/PUT/DELETE /api/library/playlists`
   * `GET /api/audius/trending`, `GET /api/audius/search`
   * `GET /api/history`, `POST /api/history`, `GET /api/history/recommendations`
+  * `GET /api/admin/stats` (Admin analytics: users, MAU/DAU, monthly signups, plays)
 * **Database Seeding:** `node scripts/seed.js` populates starter tracks and a demo user (`demo@demo.com` / `demo1234`).
 
 ### Android App (`android/`)

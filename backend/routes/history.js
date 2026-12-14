@@ -4,6 +4,7 @@ const router = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const History = require('../models/History');
 const Track = require('../models/Track');
+const User = require('../models/User');
 
 // @desc    Get listening history
 // @route   GET /api/history
@@ -37,6 +38,7 @@ router.post('/', async (req, res) => {
                 track: trackId,
             });
             await history.save();
+            User.updateOne({ _id: decoded.id }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
             return res.status(201).json(history);
         } catch (_) {
             // Token invalid — fall through to anonymous logging

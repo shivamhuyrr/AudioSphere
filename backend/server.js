@@ -33,6 +33,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/history', require('./routes/history'));
 app.use('/api/library', require('./routes/library'));
 app.use('/api/audius', require('./routes/audius'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Basic Route
 app.get('/', (req, res) => {

@@ -15,11 +15,13 @@ const trackSnapshotSchema = new mongoose.Schema({
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
-  name:        { type: String, required: true, trim: true },
-  email:       { type: String, required: true, unique: true, lowercase: true },
-  password:    { type: String, required: true },
-  likedTracks: { type: [trackSnapshotSchema], default: [] },
-  createdAt:   { type: Date, default: Date.now },
+  name:         { type: String, required: true, trim: true },
+  email:        { type: String, required: true, unique: true, lowercase: true },
+  password:     { type: String, required: true },
+  role:         { type: String, enum: ['user', 'admin'], default: 'user' },
+  lastActiveAt: { type: Date, default: Date.now },
+  likedTracks:  { type: [trackSnapshotSchema], default: [] },
+  createdAt:    { type: Date, default: Date.now },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

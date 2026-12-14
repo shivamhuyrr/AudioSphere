@@ -110,4 +110,41 @@ test.describe('Authentication', () => {
     await expect(page.getByRole('button', { name: /Log in/i })).toBeVisible({ timeout: 3000 });
   });
 
+  test('Profile modal opens from dropdown and switches tabs', async ({ page }) => {
+    await page.route('**/api/auth/login', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          token: 'test-jwt-token',
+          user: { id: 'u1', name: 'Demo User', email: 'demo@demo.com', role: 'user', isAdmin: false },
+        }),
+      });
+    });
+
+    await page.getByRole('button', { name: /Log in/i }).click();
+    await page.locator('#auth-email').fill('demo@demo.com');
+    await page.locator('#auth-password').fill('demo1234');
+    await page.locator('#auth-submit').click();
+
+    const profileBtn = page.getByRole('button', { name: /Account options dropdown/i });
+    await expect(profileBtn).toBeVisible({ timeout: 5000 });
+    await profileBtn.click();
+    await page.getByRole('button', { name: 'Profile' }).click();
+
+    await expect(page.getByText('Display Name')).toBeVisible();
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
+    await expect(page.getByText('Change Password')).toBeVisible();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByText('Equalizer Preset')).toBeVisible();
+
+    await page.getByRole('button', { name: /Close account modal/i }).click();
+    await expect(page.getByText('Equalizer Preset')).not.toBeVisible();
+  });
+
+  test('Admin route requires administrator access when logged out', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: /Admin Access Required/i })).toBeVisible({ timeout: 5000 });
+  });
+
 });
