@@ -18,6 +18,7 @@ const playlistSchema = new mongoose.Schema({
   user:        { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   name:        { type: String, required: true, trim: true },
   description: { type: String, default: '' },
+  isPublic:    { type: Boolean, default: false },
   tracks:      { type: [trackSnapshotSchema], default: [] },
   createdAt:   { type: Date, default: Date.now },
 }, { timestamps: true });

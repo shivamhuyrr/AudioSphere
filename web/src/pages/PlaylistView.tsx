@@ -1,27 +1,60 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Play, Pause, Shuffle, ArrowLeft, Clock, Music, Trash2, MoreHorizontal } from 'lucide-react';
+import { Play, Pause, Shuffle, ArrowLeft, Clock, Music, Trash2, MoreHorizontal, Globe, Lock, Share2 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { apiUrl } from '../lib/api';
+import type { UserPlaylist } from '../data/mockData';
 import TrackContextMenu from '../components/TrackContextMenu';
 import EmptyState from '../components/EmptyState';
 
 const PlaylistView: React.FC = () => {
   const { id }       = useParams<{ id: string }>();
   const navigate     = useNavigate();
+  const { isLoggedIn } = useAuth();
+  const { success } = useToast();
   const {
-    userPlaylists, deletePlaylist, getPlaylistTracks,
+    userPlaylists, deletePlaylist, togglePlaylistPublic, getPlaylistTracks,
     playTrack, currentTrack, isPlaying, togglePlay, toggleShuffle,
   } = usePlayer();
 
-  const [menu, setMenu] = React.useState<{ track: any; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ track: any; x: number; y: number } | null>(null);
+  const [sharedPlaylist, setSharedPlaylist] = useState<UserPlaylist | null>(null);
+  const [loadingShared, setLoadingShared] = useState(false);
 
-  const playlist = userPlaylists.find(pl => pl.id === id);
+  const ownedPlaylist = userPlaylists.find(pl => pl.id === id);
+
+  useEffect(() => {
+    if (ownedPlaylist || !id) {
+      setSharedPlaylist(null);
+      return;
+    }
+    setLoadingShared(true);
+    fetch(apiUrl(`/api/library/playlists/${id}/public`))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => setSharedPlaylist(data))
+      .catch(() => setSharedPlaylist(null))
+      .finally(() => setLoadingShared(false));
+  }, [id, ownedPlaylist]);
+
+  const playlist = ownedPlaylist ?? sharedPlaylist;
+  const isOwner = Boolean(ownedPlaylist);
 
   // Resolve track objects from trackIds / embedded tracks
   const tracks = useMemo(() => {
     if (!playlist) return [];
-    return getPlaylistTracks(playlist.id);
-  }, [playlist, getPlaylistTracks]);
+    if (ownedPlaylist) return getPlaylistTracks(ownedPlaylist.id);
+    return playlist.tracks ?? [];
+  }, [playlist, ownedPlaylist, getPlaylistTracks]);
+
+  if (loadingShared) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-dark-muted">
+        <p className="text-xs font-semibold animate-pulse">Loading shared playlist...</p>
+      </div>
+    );
+  }
 
   if (!playlist) {
     return (
@@ -132,13 +165,46 @@ const PlaylistView: React.FC = () => {
               Shuffle
             </button>
 
-            <button
-              onClick={() => { if (window.confirm(`Delete "${playlist.name}"?`)) { deletePlaylist(playlist.id); navigate('/library'); } }}
-              className="p-2.5 text-dark-muted hover:text-red-400 transition-colors rounded-full hover:bg-red-950/20"
-              aria-label="Delete playlist"
-            >
-              <Trash2 size={16} />
-            </button>
+            {isOwner && isLoggedIn && (
+              <>
+                <button
+                  onClick={() => togglePlaylistPublic(playlist.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 border text-xs font-bold rounded-full transition-all ${
+                    playlist.isPublic
+                      ? 'bg-brand-green/15 border-brand-green/40 text-brand-green'
+                      : 'bg-dark-card border-dark-border text-dark-muted hover:text-white'
+                  }`}
+                  title={playlist.isPublic ? 'Publicly shareable' : 'Private playlist'}
+                >
+                  {playlist.isPublic ? <Globe size={13} /> : <Lock size={13} />}
+                  {playlist.isPublic ? 'Public' : 'Private'}
+                </button>
+
+                {playlist.isPublic && (
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(window.location.href).catch(() => {});
+                      success('Share link copied to clipboard');
+                    }}
+                    className="p-2.5 text-dark-muted hover:text-brand-green transition-colors rounded-full hover:bg-brand-green/10"
+                    aria-label="Copy share link"
+                    title="Copy share link"
+                  >
+                    <Share2 size={16} />
+                  </button>
+                )}
+              </>
+            )}
+
+            {isOwner && (
+              <button
+                onClick={() => { if (window.confirm(`Delete "${playlist.name}"?`)) { deletePlaylist(playlist.id); navigate('/library'); } }}
+                className="p-2.5 text-dark-muted hover:text-red-400 transition-colors rounded-full hover:bg-red-950/20"
+                aria-label="Delete playlist"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
           </div>
         </div>
       </div>

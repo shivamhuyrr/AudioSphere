@@ -68,6 +68,7 @@ interface PlayerContextType {
   removeTrackFromPlaylist:   (playlistId: string, trackId: string) => void;
   deletePlaylist:            (playlistId: string) => void;
   renamePlaylist:            (playlistId: string, name: string) => void;
+  togglePlaylistPublic:      (playlistId: string) => void;
   getPlaylistTracks:         (playlistId: string) => Track[];
 }
 
@@ -696,6 +697,33 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [token, resolveCloudPlaylistId, success]);
 
+  const togglePlaylistPublic = useCallback((playlistId: string) => {
+    let nextPublic = false;
+    setUserPlaylists(prev => {
+      const next = prev.map(pl => {
+        if (pl.id !== playlistId) return pl;
+        nextPublic = !pl.isPublic;
+        return { ...pl, isPublic: nextPublic };
+      });
+      if (!token) savePlaylists(next);
+      success(nextPublic ? 'Playlist is now public & shareable' : 'Playlist set to private');
+      return next;
+    });
+
+    if (token) {
+      resolveCloudPlaylistId(playlistId).then(targetId => {
+        fetch(apiUrl(`/api/library/playlists/${targetId}`), {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ isPublic: nextPublic }),
+        }).catch(() => {});
+      });
+    }
+  }, [token, resolveCloudPlaylistId, success]);
+
   const getPlaylistTracks = useCallback((playlistId: string): Track[] => {
     const pl = userPlaylists.find(p => p.id === playlistId);
     if (!pl) return [];
@@ -717,7 +745,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleShuffle, cycleRepeat, nextTrack, prevTrack, toggleLike, isLiked,
       setPlaybackSpeed, setEqPreset, setCrossfadeDuration,
       createPlaylist, addTrackToPlaylist, removeTrackFromPlaylist,
-      deletePlaylist, renamePlaylist, getPlaylistTracks,
+      deletePlaylist, renamePlaylist, togglePlaylistPublic, getPlaylistTracks,
       reorderQueue, removeFromQueue, addUploadedTrack
     }}>
       {children}

@@ -26,6 +26,7 @@ export interface UserPlaylist {
   id: string;
   name: string;
   description: string;
+  isPublic?: boolean;
   trackIds: string[];
   tracks?: Track[];
   createdAt: number;

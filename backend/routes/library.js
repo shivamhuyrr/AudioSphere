@@ -23,6 +23,7 @@ const formatPlaylist = (pl) => ({
   id: pl._id.toString(),
   name: pl.name,
   description: pl.description || '',
+  isPublic: Boolean(pl.isPublic),
   tracks: pl.tracks || [],
   trackIds: (pl.tracks || []).map(t => t.id),
   createdAt: pl.createdAt ? new Date(pl.createdAt).getTime() : Date.now(),
@@ -105,12 +106,15 @@ router.put('/playlists/:id', protect, async (req, res) => {
       return res.status(404).json({ message: 'Playlist not found' });
     }
 
-    const { name, description, addTrack, removeTrackId } = req.body;
+    const { name, description, isPublic, addTrack, removeTrackId } = req.body;
     if (typeof name === 'string' && name.trim()) {
       playlist.name = name.trim();
     }
     if (typeof description === 'string') {
       playlist.description = description.trim();
+    }
+    if (typeof isPublic === 'boolean') {
+      playlist.isPublic = isPublic;
     }
     if (addTrack && addTrack.id && addTrack.audioUrl) {
       const exists = playlist.tracks.some(t => t.id === addTrack.id);
@@ -142,6 +146,24 @@ router.delete('/playlists/:id', protect, async (req, res) => {
       return res.status(404).json({ message: 'Playlist not found' });
     }
     res.json({ ok: true, id: req.params.id });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// @desc    Get a public shared playlist by ID
+// @route   GET /api/library/playlists/:id/public
+// @access  Public
+router.get('/playlists/:id/public', async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Playlist not found' });
+    }
+    const playlist = await Playlist.findOne({ _id: req.params.id, isPublic: true });
+    if (!playlist) {
+      return res.status(404).json({ message: 'Shared playlist not found' });
+    }
+    res.json(formatPlaylist(playlist));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
