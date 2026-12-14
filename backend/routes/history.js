@@ -48,20 +48,55 @@ router.post('/', async (req, res) => {
     res.status(200).json({ ok: true, message: 'Play noted (anonymous)' });
 });
 
-// @desc    Get recommendations
-// @route   GET /api/recommendations
+// @desc    Get recommendations weighted by listening history & liked tracks
+// @route   GET /api/history/recommendations
 // @access  Private
 router.get('/recommendations', protect, async (req, res) => {
     try {
-        // Simple recommendation logic: get random tracks excluding history (mock implementation)
-        // In a real app, this would be more sophisticated based on history/genres
-        const totalTracks = await Track.countDocuments();
-        const randomTracks = await Track.aggregate([{ $sample: { size: 10 } }]);
+        const [recentHistory, user] = await Promise.all([
+            History.find({ user: req.user._id }).sort({ playedAt: -1 }).limit(30).populate('track'),
+            User.findById(req.user._id).select('likedTracks').lean(),
+        ]);
 
-        // Populate if needed, though aggregate returns raw objects
-        // If strict model instances needed: await Track.hydrate(randomTracks)
+        const genres = new Set();
+        const artists = new Set();
+        const recentTrackIds = [];
 
-        res.json(randomTracks);
+        for (const h of recentHistory) {
+            if (h.track) {
+                recentTrackIds.push(h.track._id);
+                if (h.track.genre) genres.add(h.track.genre);
+                if (h.track.artist) artists.add(h.track.artist);
+            }
+        }
+        for (const t of user?.likedTracks || []) {
+            if (t.genre) genres.add(t.genre);
+            if (t.artist) artists.add(t.artist);
+        }
+
+        const visibility = { $or: [{ isCustom: { $ne: true } }, { uploadedBy: req.user._id }] };
+        let recs = [];
+
+        if (genres.size > 0 || artists.size > 0) {
+            recs = await Track.find({
+                $and: [
+                    visibility,
+                    { _id: { $nin: recentTrackIds.slice(0, 5) } },
+                    { $or: [{ genre: { $in: [...genres] } }, { artist: { $in: [...artists] } }] },
+                ],
+            }).limit(10);
+        }
+
+        if (recs.length < 10) {
+            const seenIds = recs.map(t => t._id);
+            const fallback = await Track.aggregate([
+                { $match: { ...visibility, _id: { $nin: seenIds } } },
+                { $sample: { size: 10 - recs.length } },
+            ]);
+            recs = [...recs, ...fallback];
+        }
+
+        res.json(recs);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

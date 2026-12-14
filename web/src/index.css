@@ -95,6 +95,19 @@
   50% { transform: translateY(-4px); }
 }
 
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-vinyl {
+  animation: spinSlow 9s linear infinite;
+}
+
+.vinyl-paused {
+  animation-play-state: paused;
+}
+
 .animate-slide-up {
   animation: slideUp 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }

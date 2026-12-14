@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ChevronDown, Heart, Play, Pause, SkipBack, SkipForward,
-  Shuffle, Repeat, Repeat1, ListMusic, Share2, Volume2, VolumeX, Volume1, X, AlignLeft
+  Shuffle, Repeat, Repeat1, ListMusic, Share2, Volume2, VolumeX, Volume1, X, AlignLeft, Disc3
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import Visualizer from './Visualizer';
@@ -23,6 +23,7 @@ const NowPlayingOverlay: React.FC = () => {
   } = usePlayer();
 
   const [activePanel, setActivePanel] = useState<'queue' | 'lyrics' | null>(null);
+  const [vinylMode, setVinylMode] = useState(false);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
   const [isClosing, setIsClosing] = useState(false);
@@ -99,6 +100,14 @@ const NowPlayingOverlay: React.FC = () => {
 
           <div className="flex gap-2">
             <button
+              onClick={() => setVinylMode(v => !v)}
+              className={`p-1 transition-colors ${vinylMode ? 'text-brand-green' : 'text-dark-muted hover:text-white'}`}
+              aria-label="Toggle vinyl mode"
+              title="Toggle Vinyl / Cover view"
+            >
+              <Disc3 size={22} />
+            </button>
+            <button
               onClick={() => setActivePanel(activePanel === 'lyrics' ? null : 'lyrics')}
               className={`p-1 transition-colors ${activePanel === 'lyrics' ? 'text-brand-green' : 'text-dark-muted hover:text-white'}`}
               aria-label="Toggle lyrics"
@@ -121,21 +130,60 @@ const NowPlayingOverlay: React.FC = () => {
           {/* LEFT: Cover + Playback */}
           <div className="flex-1 flex flex-col justify-center max-w-[420px] mx-auto w-full">
 
-            {/* Cover */}
+            {/* Cover / Vinyl Disc */}
             <div className="flex justify-center mb-6 shrink-0">
-              <div
-                className="w-72 h-72 md:w-80 md:h-80 rounded-lg shadow-card-glow border border-white/[0.04] overflow-hidden relative"
-                style={{ background: currentTrack.coverGradient }}
-              >
-                {currentTrack.artworkUrl && (
-                  <img
-                    src={currentTrack.artworkUrl}
-                    alt={currentTrack.title}
-                    className="w-full h-full object-cover"
-                    onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+              {vinylMode ? (
+                <div className="relative w-72 h-72 md:w-80 md:h-80 flex items-center justify-center">
+                  {/* Outer glowing halo */}
+                  <div
+                    className={`absolute inset-2 rounded-full blur-2xl transition-opacity duration-500 ${
+                      isPlaying ? 'opacity-45' : 'opacity-15'
+                    }`}
+                    style={{ background: currentTrack.coverGradient }}
                   />
-                )}
-              </div>
+                  {/* Spinning vinyl record */}
+                  <div
+                    className={`relative w-full h-full rounded-full bg-[#0b0b0e] border border-white/10 shadow-2xl flex items-center justify-center animate-vinyl ${
+                      isPlaying ? '' : 'vinyl-paused'
+                    }`}
+                    style={{
+                      backgroundImage:
+                        'repeating-radial-gradient(circle at center, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 2px, transparent 6px)',
+                    }}
+                  >
+                    {/* Center artwork label */}
+                    <div
+                      className="w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden border-4 border-[#15151a] shadow-lg relative"
+                      style={{ background: currentTrack.coverGradient }}
+                    >
+                      {currentTrack.artworkUrl && (
+                        <img
+                          src={currentTrack.artworkUrl}
+                          alt={currentTrack.title}
+                          className="w-full h-full object-cover"
+                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      )}
+                    </div>
+                    {/* Center spindle */}
+                    <div className="absolute w-4 h-4 rounded-full bg-dark-base border border-white/25 shadow-inner" />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="w-72 h-72 md:w-80 md:h-80 rounded-2xl shadow-card-glow border border-white/[0.08] overflow-hidden relative"
+                  style={{ background: currentTrack.coverGradient }}
+                >
+                  {currentTrack.artworkUrl && (
+                    <img
+                      src={currentTrack.artworkUrl}
+                      alt={currentTrack.title}
+                      className="w-full h-full object-cover"
+                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Live Visualizer */}
