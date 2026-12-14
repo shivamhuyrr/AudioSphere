@@ -119,19 +119,23 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => new Set(likedTrackItems.map(t => t.id)),
     [likedTrackItems]
   );
-  const [playbackSpeed,  _setPlaybackSpeed]  = useState(1);
-  const [eqPreset,       _setEqPreset]       = useState('Normal');
+  const loadLocalPrefs = () => {
+    try { return JSON.parse(localStorage.getItem('audiosphere_prefs') ?? '{}'); }
+    catch { return {}; }
+  };
+  const [playbackSpeed,  _setPlaybackSpeed]  = useState<number>(() => loadLocalPrefs().playbackSpeed ?? 1);
+  const [eqPreset,       _setEqPreset]       = useState<string>(() => loadLocalPrefs().eqPreset ?? 'Normal');
   const [userPlaylists,  setUserPlaylists]   = useState<UserPlaylist[]>(loadPlaylists);
   const [analyserNode,   setAnalyserNode]    = useState<AnalyserNode | null>(null);
   const [allTracks,      setAllTracks]       = useState<Track[]>([]);
   const [audiusTracks,   setAudiusTracks]    = useState<Track[]>([]);
-  const [crossfadeDuration, setCrossfadeDuration] = useState(3);
+  const [crossfadeDuration, _setCrossfadeDuration] = useState<number>(() => loadLocalPrefs().crossfadeDuration ?? 3);
   const [recentlyPlayed, setRecentlyPlayed]  = useState<Track[]>(() => {
     try { return JSON.parse(localStorage.getItem('audiosphere_recent') ?? '[]'); }
     catch { return []; }
   });
 
-  const { token } = useAuth();
+  const { token, user, updatePreferences } = useAuth();
   const cloudIdMapRef = useRef<Map<string, string>>(new Map());
   const pendingCreateRef = useRef<Map<string, Promise<string | null>>>(new Map());
 
@@ -294,17 +298,47 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (audioRef.current) audioRef.current.volume = clamped / 100;
   }, []);
 
+  const saveLocalPref = useCallback((patch: Record<string, unknown>) => {
+    try {
+      const prev = JSON.parse(localStorage.getItem('audiosphere_prefs') ?? '{}');
+      localStorage.setItem('audiosphere_prefs', JSON.stringify({ ...prev, ...patch }));
+    } catch {}
+  }, []);
+
+  // Sync player preferences from cloud user profile on login/session restore
+  useEffect(() => {
+    const prefs = user?.preferences;
+    if (!prefs) return;
+    _setPlaybackSpeed(prefs.playbackSpeed);
+    if (audioRef.current) audioRef.current.playbackRate = prefs.playbackSpeed;
+    _setEqPreset(prefs.eqPreset);
+    applyEqGains(prefs.eqPreset);
+    _setCrossfadeDuration(prefs.crossfadeDuration);
+    saveLocalPref(prefs as unknown as Record<string, unknown>);
+  }, [user?.id, user?.preferences?.eqPreset, user?.preferences?.playbackSpeed, user?.preferences?.crossfadeDuration, applyEqGains, saveLocalPref]);
+
   // ── Speed sync ───────────────────────────────────────────────────────────
   const setPlaybackSpeed = useCallback((speed: number) => {
     _setPlaybackSpeed(speed);
     if (audioRef.current) audioRef.current.playbackRate = speed;
-  }, []);
+    saveLocalPref({ playbackSpeed: speed });
+    if (token) updatePreferences({ playbackSpeed: speed });
+  }, [token, updatePreferences, saveLocalPref]);
 
   // ── EQ preset change ─────────────────────────────────────────────────────
   const setEqPreset = useCallback((preset: string) => {
     _setEqPreset(preset);
     applyEqGains(preset);
-  }, [applyEqGains]);
+    saveLocalPref({ eqPreset: preset });
+    if (token) updatePreferences({ eqPreset: preset });
+  }, [applyEqGains, token, updatePreferences, saveLocalPref]);
+
+  // ── Crossfade duration change ────────────────────────────────────────────
+  const setCrossfadeDuration = useCallback((sec: number) => {
+    _setCrossfadeDuration(sec);
+    saveLocalPref({ crossfadeDuration: sec });
+    if (token) updatePreferences({ crossfadeDuration: sec });
+  }, [token, updatePreferences, saveLocalPref]);
 
   // ── Play a track ─────────────────────────────────────────────────────────
   const playTrack = useCallback((track: Track, newQueue?: Track[]) => {

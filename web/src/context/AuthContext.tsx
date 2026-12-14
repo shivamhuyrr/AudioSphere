@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiUrl } from '../lib/api';
 
+export interface UserPreferences {
+  eqPreset: string;
+  playbackSpeed: number;
+  crossfadeDuration: number;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -9,18 +15,20 @@ export interface User {
   role?: 'user' | 'admin';
   isAdmin?: boolean;
   createdAt?: string;
+  preferences?: UserPreferences;
 }
 
 interface AuthContextType {
-  isLoggedIn:     boolean;
-  user:           User | null;
-  token:          string | null;
-  isLoading:      boolean;
-  login:          (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  register:       (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  updateProfile:  (name: string) => Promise<{ ok: boolean; error?: string }>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
-  logout:         () => void;
+  isLoggedIn:        boolean;
+  user:              User | null;
+  token:             string | null;
+  isLoading:         boolean;
+  login:             (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  register:          (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  updateProfile:     (name: string) => Promise<{ ok: boolean; error?: string }>;
+  changePassword:    (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  updatePreferences: (prefs: Partial<UserPreferences>) => Promise<void>;
+  logout:            () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -32,7 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token,     setToken]     = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [isLoading, setIsLoading] = useState(false);
 
-  const makeUser = (raw: { id: string; name: string; email: string; role?: 'user' | 'admin'; isAdmin?: boolean; createdAt?: string }): User => ({
+  const makeUser = (raw: { id: string; name: string; email: string; role?: 'user' | 'admin'; isAdmin?: boolean; createdAt?: string; preferences?: UserPreferences }): User => ({
     ...raw,
     initials: raw.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
   });
@@ -127,6 +135,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const updatePreferences = useCallback(async (prefs: Partial<UserPreferences>) => {
+    const saved = localStorage.getItem(TOKEN_KEY);
+    if (!saved) return;
+    try {
+      const res = await fetch(apiUrl('/api/auth/preferences'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saved}` },
+        body: JSON.stringify(prefs),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.user) setUser(makeUser(data.user));
+    } catch {
+      // Best-effort sync
+    }
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
@@ -134,7 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn: !!user, user, token, isLoading, login, register, updateProfile, changePassword, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn: !!user, user, token, isLoading, login, register, updateProfile, changePassword, updatePreferences, logout }}>
       {children}
     </AuthContext.Provider>
   );

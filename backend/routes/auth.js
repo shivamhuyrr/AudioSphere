@@ -7,8 +7,12 @@ const { protect, isUserAdmin, JWT_SECRET } = require('../middleware/authMiddlewa
 
 const signToken = (id) => jwt.sign({ id }, JWT_SECRET, { expiresIn: '30d' });
 
+const ALLOWED_EQ_PRESETS = ['Normal', 'Bass Boost', 'Treble', 'Vocal', 'Classical', 'Rock', 'Electronic'];
+const ALLOWED_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
 const formatUser = (user) => {
   const admin = isUserAdmin(user);
+  const prefs = user.preferences || {};
   return {
     id: user._id,
     name: user.name,
@@ -16,6 +20,11 @@ const formatUser = (user) => {
     role: admin ? 'admin' : 'user',
     isAdmin: admin,
     createdAt: user.createdAt,
+    preferences: {
+      eqPreset: prefs.eqPreset || 'Normal',
+      playbackSpeed: typeof prefs.playbackSpeed === 'number' ? prefs.playbackSpeed : 1,
+      crossfadeDuration: typeof prefs.crossfadeDuration === 'number' ? prefs.crossfadeDuration : 3,
+    },
   };
 };
 
@@ -123,6 +132,34 @@ router.put('/password', protect, async (req, res) => {
     user.lastActiveAt = new Date();
     await user.save();
     res.json({ ok: true, message: 'Password updated successfully' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// @route PUT /api/auth/preferences
+router.put('/preferences', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const { eqPreset, playbackSpeed, crossfadeDuration } = req.body;
+    if (!user.preferences) user.preferences = {};
+
+    if (typeof eqPreset === 'string' && ALLOWED_EQ_PRESETS.includes(eqPreset)) {
+      user.preferences.eqPreset = eqPreset;
+    }
+    if (typeof playbackSpeed === 'number' && ALLOWED_SPEEDS.includes(playbackSpeed)) {
+      user.preferences.playbackSpeed = playbackSpeed;
+    }
+    if (typeof crossfadeDuration === 'number' && Number.isFinite(crossfadeDuration)) {
+      user.preferences.crossfadeDuration = Math.min(12, Math.max(0, Math.round(crossfadeDuration)));
+    }
+
+    user.lastActiveAt = new Date();
+    await user.save();
+    const formatted = formatUser(user);
+    res.json({ preferences: formatted.preferences, user: formatted });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -20,6 +20,11 @@ const userSchema = new mongoose.Schema({
   password:     { type: String, required: true },
   role:         { type: String, enum: ['user', 'admin'], default: 'user' },
   lastActiveAt: { type: Date, default: Date.now },
+  preferences: {
+    eqPreset:          { type: String, default: 'Normal' },
+    playbackSpeed:     { type: Number, default: 1, min: 0.5, max: 2 },
+    crossfadeDuration: { type: Number, default: 3, min: 0, max: 12 },
+  },
   likedTracks:  { type: [trackSnapshotSchema], default: [] },
   createdAt:    { type: Date, default: Date.now },
 }, { timestamps: true });
