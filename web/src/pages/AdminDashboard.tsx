@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, Activity, UserPlus, ListMusic, Upload, Play,
-  ShieldCheck, RefreshCw, ArrowLeft, AlertCircle
+  ShieldCheck, RefreshCw, ArrowLeft, AlertCircle, Search
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../lib/api';
@@ -40,6 +40,8 @@ const AdminDashboard: React.FC = () => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [userQuery, setUserQuery] = useState('');
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
 
   const fetchStats = useCallback(async () => {
     if (!token) {
@@ -69,6 +71,39 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
+
+  const handleToggleRole = async (targetId: string, currentlyAdmin: boolean) => {
+    if (!token) return;
+    const nextRole = currentlyAdmin ? 'user' : 'admin';
+    setUpdatingUserId(targetId);
+    setError('');
+    try {
+      const res = await fetch(apiUrl(`/api/admin/users/${targetId}/role`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || 'Failed to update user role');
+      } else if (data.user) {
+        setStats(prev =>
+          prev
+            ? {
+                ...prev,
+                recentUsers: prev.recentUsers.map(u =>
+                  u.id === targetId ? { ...u, isAdmin: data.user.isAdmin } : u
+                ),
+              }
+            : prev
+        );
+      }
+    } catch {
+      setError('Could not update user role');
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
 
   if (!isLoggedIn || !user?.isAdmin) {
     return (
@@ -236,8 +271,18 @@ const AdminDashboard: React.FC = () => {
 
           {/* Registered Users Table */}
           <div className="bg-dark-card border border-dark-border rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-dark-border flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-dark-border flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-bold text-white">Registered Users ({stats.recentUsers.length})</h2>
+              <div className="relative w-64">
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-muted" />
+                <input
+                  type="search"
+                  value={userQuery}
+                  onChange={e => setUserQuery(e.target.value)}
+                  placeholder="Search users by name or email..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-dark-surface border border-dark-border rounded-full text-xs text-white placeholder:text-dark-subtle focus:outline-none focus:border-brand-green/50"
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -249,28 +294,50 @@ const AdminDashboard: React.FC = () => {
                     <th className="px-5 py-3">Playlists</th>
                     <th className="px-5 py-3">Joined</th>
                     <th className="px-5 py-3">Last Active</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-dark-border/50">
-                  {stats.recentUsers.map(u => (
-                    <tr key={u.id} className="hover:bg-dark-hover/40">
-                      <td className="px-5 py-3">
-                        <p className="font-bold text-white">{u.name}</p>
-                        <p className="text-[10px] text-dark-muted">{u.email}</p>
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          u.isAdmin ? 'bg-brand-green/15 text-brand-green' : 'bg-dark-hover text-dark-muted'
-                        }`}>
-                          {u.isAdmin ? 'Admin' : 'Member'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 tabular-nums">{u.likedCount}</td>
-                      <td className="px-5 py-3 tabular-nums">{u.playlistCount}</td>
-                      <td className="px-5 py-3 text-dark-muted">{new Date(u.createdAt).toLocaleDateString()}</td>
-                      <td className="px-5 py-3 text-dark-muted">{new Date(u.lastActiveAt).toLocaleString()}</td>
-                    </tr>
-                  ))}
+                  {stats.recentUsers
+                    .filter(u => {
+                      const q = userQuery.trim().toLowerCase();
+                      return !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                    })
+                    .map(u => {
+                      const isSelf = u.id === user?.id;
+                      return (
+                        <tr key={u.id} className="hover:bg-dark-hover/40">
+                          <td className="px-5 py-3">
+                            <p className="font-bold text-white">{u.name}</p>
+                            <p className="text-[10px] text-dark-muted">{u.email}</p>
+                          </td>
+                          <td className="px-5 py-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              u.isAdmin ? 'bg-brand-green/15 text-brand-green' : 'bg-dark-hover text-dark-muted'
+                            }`}>
+                              {u.isAdmin ? 'Admin' : 'Member'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 tabular-nums">{u.likedCount}</td>
+                          <td className="px-5 py-3 tabular-nums">{u.playlistCount}</td>
+                          <td className="px-5 py-3 text-dark-muted">{new Date(u.createdAt).toLocaleDateString()}</td>
+                          <td className="px-5 py-3 text-dark-muted">{new Date(u.lastActiveAt).toLocaleString()}</td>
+                          <td className="px-5 py-3 text-right">
+                            <button
+                              onClick={() => handleToggleRole(u.id, u.isAdmin)}
+                              disabled={isSelf || updatingUserId === u.id}
+                              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-dark-surface border border-dark-border hover:border-brand-green/40 hover:text-white text-dark-muted disabled:opacity-40 transition-colors"
+                            >
+                              {updatingUserId === u.id
+                                ? 'Updating...'
+                                : u.isAdmin
+                                  ? 'Demote'
+                                  : 'Make Admin'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>

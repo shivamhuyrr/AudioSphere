@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { protect, adminOnly, isUserAdmin } = require('../middleware/authMiddleware');
 const User = require('../models/User');
@@ -122,6 +123,45 @@ router.get('/stats', protect, adminOnly, async (_req, res) => {
       monthlySignups,
       topTracks,
       recentUsers,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// @desc    Update a user's role (promote/demote admin)
+// @route   PATCH /api/admin/users/:id/role
+// @access  Private/Admin
+router.patch('/users/:id/role', protect, adminOnly, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+    const { role } = req.body;
+    if (!['user', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Role must be "user" or "admin"' });
+    }
+    if (String(req.user._id) === req.params.id && role !== 'admin') {
+      return res.status(400).json({ message: 'You cannot demote your own admin account' });
+    }
+
+    const target = await User.findByIdAndUpdate(
+      req.params.id,
+      { $set: { role } },
+      { new: true }
+    ).select('name email role');
+
+    if (!target) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({
+      user: {
+        id: String(target._id),
+        name: target.name,
+        email: target.email,
+        isAdmin: isUserAdmin(target),
+      },
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
