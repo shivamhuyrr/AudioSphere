@@ -2,11 +2,14 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
-const jwt = require('jsonwebtoken');
 const router = express.Router();
 const mongoose = require('mongoose');
 const Track = require('../models/Track');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, getOptionalUserId } = require('../middleware/authMiddleware');
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const buildTrackVisibilityFilter = (userId) =>
+  userId ? { $or: [{ isCustom: { $ne: true } }, { uploadedBy: userId }] } : { isCustom: { $ne: true } };
 
 const uploadsDir = path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -39,17 +42,6 @@ const UPLOAD_GRADIENTS = [
   'linear-gradient(135deg, #f12711, #f5af19)',
   'linear-gradient(135deg, #00b4db, #0083b0)',
 ];
-
-const getOptionalUserId = (req) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  try {
-    const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET || 'audiosphere_secret');
-    return decoded.id;
-  } catch {
-    return null;
-  }
-};
 
 // High-fidelity fallback mock data when database is offline
 const FALLBACK_TRACKS = [
@@ -95,10 +87,7 @@ const formatTrack = (dbTrack) => {
 router.get('/', async (req, res) => {
   try {
     if (mongoose.connection.readyState === 1) {
-      const userId = getOptionalUserId(req);
-      const filter = userId
-        ? { $or: [{ isCustom: { $ne: true } }, { uploadedBy: userId }] }
-        : { isCustom: { $ne: true } };
+      const filter = buildTrackVisibilityFilter(getOptionalUserId(req));
       const tracks = await Track.find(filter).sort({ isCustom: -1, createdAt: 1 });
       if (tracks.length > 0) {
         return res.json(tracks.map(formatTrack));
@@ -186,12 +175,19 @@ router.get('/search', async (req, res) => {
 
   try {
     if (mongoose.connection.readyState === 1) {
+      const safeRegex = escapeRegex(String(query).trim());
+      const visibility = buildTrackVisibilityFilter(getOptionalUserId(req));
       const tracks = await Track.find({
-        $or: [
-          { title: { $regex: query, $options: 'i' } },
-          { artist: { $regex: query, $options: 'i' } },
-          { album: { $regex: query, $options: 'i' } },
-          { genre: { $regex: query, $options: 'i' } }
+        $and: [
+          visibility,
+          {
+            $or: [
+              { title: { $regex: safeRegex, $options: 'i' } },
+              { artist: { $regex: safeRegex, $options: 'i' } },
+              { album: { $regex: safeRegex, $options: 'i' } },
+              { genre: { $regex: safeRegex, $options: 'i' } }
+            ]
+          }
         ]
       }).limit(20);
       

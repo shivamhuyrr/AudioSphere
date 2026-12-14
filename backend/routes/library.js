@@ -1,8 +1,23 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const User = require('../models/User');
 const Playlist = require('../models/Playlist');
+
+const toTrackSnapshot = (track) => ({
+  id: track.id,
+  title: track.title || 'Untitled',
+  artist: track.artist || 'Unknown Artist',
+  album: track.album || 'Unknown Album',
+  duration: track.duration || '3:00',
+  durationSecs: track.durationSecs || 180,
+  coverGradient: track.coverGradient || 'linear-gradient(135deg, #1f1c2c, #928dab)',
+  artworkUrl: track.artworkUrl || null,
+  genre: track.genre || 'General',
+  audioUrl: track.audioUrl,
+  source: track.source || 'local',
+});
 
 const formatPlaylist = (pl) => ({
   id: pl._id.toString(),
@@ -47,19 +62,7 @@ router.post('/likes/toggle', protect, async (req, res) => {
       user.likedTracks.splice(existingIdx, 1);
       liked = false;
     } else {
-      user.likedTracks.unshift({
-        id: track.id,
-        title: track.title || 'Untitled',
-        artist: track.artist || 'Unknown Artist',
-        album: track.album || 'Unknown Album',
-        duration: track.duration || '3:00',
-        durationSecs: track.durationSecs || 180,
-        coverGradient: track.coverGradient || 'linear-gradient(135deg, #1f1c2c, #928dab)',
-        artworkUrl: track.artworkUrl || null,
-        genre: track.genre || 'General',
-        audioUrl: track.audioUrl,
-        source: track.source || 'local',
-      });
+      user.likedTracks.unshift(toTrackSnapshot(track));
       liked = true;
     }
 
@@ -94,6 +97,9 @@ router.post('/playlists', protect, async (req, res) => {
 // @access  Private
 router.put('/playlists/:id', protect, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid playlist ID' });
+    }
     const playlist = await Playlist.findOne({ _id: req.params.id, user: req.user._id });
     if (!playlist) {
       return res.status(404).json({ message: 'Playlist not found' });
@@ -109,19 +115,7 @@ router.put('/playlists/:id', protect, async (req, res) => {
     if (addTrack && addTrack.id && addTrack.audioUrl) {
       const exists = playlist.tracks.some(t => t.id === addTrack.id);
       if (!exists) {
-        playlist.tracks.push({
-          id: addTrack.id,
-          title: addTrack.title || 'Untitled',
-          artist: addTrack.artist || 'Unknown Artist',
-          album: addTrack.album || 'Unknown Album',
-          duration: addTrack.duration || '3:00',
-          durationSecs: addTrack.durationSecs || 180,
-          coverGradient: addTrack.coverGradient || 'linear-gradient(135deg, #1f1c2c, #928dab)',
-          artworkUrl: addTrack.artworkUrl || null,
-          genre: addTrack.genre || 'General',
-          audioUrl: addTrack.audioUrl,
-          source: addTrack.source || 'local',
-        });
+        playlist.tracks.push(toTrackSnapshot(addTrack));
       }
     }
     if (removeTrackId) {
@@ -140,6 +134,9 @@ router.put('/playlists/:id', protect, async (req, res) => {
 // @access  Private
 router.delete('/playlists/:id', protect, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid playlist ID' });
+    }
     const deleted = await Playlist.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!deleted) {
       return res.status(404).json({ message: 'Playlist not found' });

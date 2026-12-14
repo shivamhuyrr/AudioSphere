@@ -3,7 +3,9 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { protect, isUserAdmin } = require('../middleware/authMiddleware');
+const { protect, isUserAdmin, JWT_SECRET } = require('../middleware/authMiddleware');
+
+const signToken = (id) => jwt.sign({ id }, JWT_SECRET, { expiresIn: '30d' });
 
 const formatUser = (user) => {
   const admin = isUserAdmin(user);
@@ -38,7 +40,7 @@ router.post('/register', async (req, res) => {
       lastActiveAt: new Date(),
     });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'audiosphere_secret', { expiresIn: '30d' });
+    const token = signToken(user._id);
     res.status(201).json({ token, user: formatUser(user) });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -61,7 +63,7 @@ router.post('/login', async (req, res) => {
     user.lastActiveAt = new Date();
     await user.save();
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'audiosphere_secret', { expiresIn: '30d' });
+    const token = signToken(user._id);
     res.json({ token, user: formatUser(user) });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -74,7 +76,7 @@ router.get('/me', async (req, res) => {
   if (!authHeader || !authHeader.startsWith('Bearer '))
     return res.status(401).json({ message: 'No token' });
   try {
-    const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET || 'audiosphere_secret');
+    const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found' });
     User.updateOne({ _id: user._id }, { $set: { lastActiveAt: new Date() } }).catch(() => {});

@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
-const { protect } = require('../middleware/authMiddleware');
+const { protect, getOptionalUserId } = require('../middleware/authMiddleware');
 const History = require('../models/History');
 const Track = require('../models/Track');
 const User = require('../models/User');
@@ -28,20 +28,18 @@ router.post('/', async (req, res) => {
     const { trackId, title, artist } = req.body;
 
     // Try authenticated save if auth header present
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ') && mongoose.Types.ObjectId.isValid(trackId)) {
+    const userId = getOptionalUserId(req);
+    if (userId && mongoose.Types.ObjectId.isValid(trackId)) {
         try {
-            const jwt = require('jsonwebtoken');
-            const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET || 'audiosphere_secret');
             const history = new History({
-                user: decoded.id,
+                user: userId,
                 track: trackId,
             });
             await history.save();
-            User.updateOne({ _id: decoded.id }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
+            User.updateOne({ _id: userId }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
             return res.status(201).json(history);
         } catch (_) {
-            // Token invalid — fall through to anonymous logging
+            // Save failed — fall through to anonymous logging
         }
     }
 

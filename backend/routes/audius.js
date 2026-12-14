@@ -44,29 +44,31 @@ const mapAudiusTrack = (t) => ({
   source: 'audius',
 });
 
+const fetchAudiusTracks = async (endpoint, params, label) => {
+  try {
+    const resp = await fetch(`${AUDIUS_API_BASE}${endpoint}?${params.toString()}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) return [];
+    const json = await resp.json();
+    return (json.data || [])
+      .filter(t => t && t.id && t.is_streamable !== false)
+      .map(mapAudiusTrack);
+  } catch (err) {
+    console.warn(`Audius ${label} fetch failed:`, err.message);
+    return [];
+  }
+};
+
 // @desc    Get trending tracks from Audius
 // @route   GET /api/audius/trending
 // @access  Public
 router.get('/trending', async (req, res) => {
-  try {
-    const limit = Math.min(25, Math.max(1, parseInt(req.query.limit, 10) || 12));
-    const params = new URLSearchParams({ app_name: APP_NAME, limit: String(limit) });
-    if (req.query.genre) params.set('genre', String(req.query.genre));
+  const limit = Math.min(25, Math.max(1, parseInt(req.query.limit, 10) || 12));
+  const params = new URLSearchParams({ app_name: APP_NAME, limit: String(limit) });
+  if (req.query.genre) params.set('genre', String(req.query.genre));
 
-    const resp = await fetch(`${AUDIUS_API_BASE}/tracks/trending?${params.toString()}`);
-    if (!resp.ok) {
-      return res.json([]);
-    }
-    const json = await resp.json();
-    const list = (json.data || [])
-      .filter(t => t && t.id && t.is_streamable !== false)
-      .map(mapAudiusTrack);
-
-    res.json(list);
-  } catch (err) {
-    console.warn('Audius trending fetch failed:', err.message);
-    res.json([]);
-  }
+  res.json(await fetchAudiusTracks('/tracks/trending', params, 'trending'));
 });
 
 // @desc    Search tracks on Audius
@@ -78,28 +80,10 @@ router.get('/search', async (req, res) => {
     return res.status(400).json({ message: 'Query parameter is required' });
   }
 
-  try {
-    const limit = Math.min(25, Math.max(1, parseInt(req.query.limit, 10) || 12));
-    const params = new URLSearchParams({
-      query,
-      app_name: APP_NAME,
-      limit: String(limit),
-    });
+  const limit = Math.min(25, Math.max(1, parseInt(req.query.limit, 10) || 12));
+  const params = new URLSearchParams({ query, app_name: APP_NAME, limit: String(limit) });
 
-    const resp = await fetch(`${AUDIUS_API_BASE}/tracks/search?${params.toString()}`);
-    if (!resp.ok) {
-      return res.json([]);
-    }
-    const json = await resp.json();
-    const list = (json.data || [])
-      .filter(t => t && t.id && t.is_streamable !== false)
-      .map(mapAudiusTrack);
-
-    res.json(list);
-  } catch (err) {
-    console.warn('Audius search fetch failed:', err.message);
-    res.json([]);
-  }
+  res.json(await fetchAudiusTracks('/tracks/search', params, 'search'));
 });
 
 module.exports = router;
