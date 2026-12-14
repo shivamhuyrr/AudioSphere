@@ -69,8 +69,14 @@ const NowPlayingOverlay: React.FC = () => {
     >
       {/* Ambient background bleed */}
       <div
-        className="absolute top-0 left-0 right-0 h-[400px] opacity-15 blur-[120px] pointer-events-none"
+        className={`absolute -top-20 left-1/2 -translate-x-1/2 w-[720px] h-[460px] rounded-full blur-[140px] pointer-events-none transition-opacity duration-700 ${
+          isPlaying ? 'opacity-30' : 'opacity-15'
+        }`}
         style={{ background: currentTrack.coverGradient }}
+      />
+      <div
+        className="absolute bottom-0 right-0 w-[420px] h-[320px] rounded-full opacity-15 blur-[130px] pointer-events-none"
+        style={{ background: 'linear-gradient(135deg, #10b981, #7c3aed)' }}
       />
 
       <div className="relative flex flex-col h-full overflow-y-auto">

@@ -35,7 +35,11 @@ const TrackCard: React.FC<TrackCardProps> = ({ track, queue = [], playlistId }) 
   return (
     <>
       <div
-        className="group bg-dark-card border border-white/[0.01] hover:bg-dark-hover hover:border-white/[0.03] transition-all duration-300 rounded-md p-3.5 cursor-pointer w-[170px] shrink-0 select-none relative"
+        className={`group bg-white/[0.03] hover:bg-white/[0.07] border transition-all duration-300 rounded-xl p-3.5 cursor-pointer w-[170px] shrink-0 select-none relative hover:-translate-y-1 hover:shadow-2xl ${
+          isActive
+            ? 'border-brand-green/40 bg-brand-green/[0.06]'
+            : 'border-white/[0.05] hover:border-white/[0.12]'
+        }`}
         onClick={handlePlay}
         onContextMenu={openMenu}
         role="button"

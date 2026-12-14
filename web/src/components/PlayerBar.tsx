@@ -29,7 +29,10 @@ const PlayerBar: React.FC = () => {
   };
 
   return (
-    <footer className="h-[90px] bg-[#0c0c0e] border-t border-dark-border flex items-center justify-between px-6 z-20 select-none">
+    <footer className="h-[90px] glass-dock flex items-center justify-between px-6 z-20 select-none relative">
+      {isPlaying && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-brand-green/50 to-transparent" />
+      )}
       
       {/* ── Left Side: Album Details & Like ── */}
       <div className="flex items-center gap-4 w-[30%] min-w-[200px]">
@@ -116,7 +119,7 @@ const PlayerBar: React.FC = () => {
 
           <button
             onClick={togglePlay}
-            className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-md"
+            className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center transition-all hover:scale-105 hover:shadow-brand-glow active:scale-95 shadow-md"
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isPlaying ? (

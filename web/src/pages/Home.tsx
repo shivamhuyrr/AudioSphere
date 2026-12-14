@@ -16,10 +16,11 @@ const getGreeting = () => {
 };
 
 const Home: React.FC = () => {
-  const { playTrack, allTracks, audiusTracks, recentlyPlayed } = usePlayer();
+  const { playTrack, allTracks, audiusTracks, recentlyPlayed, currentTrack, isPlaying } = usePlayer();
   const tracksList = allTracks.length > 0 ? allTracks : mockTracks;
   const uploadedTracks = tracksList.filter(t => t.source === 'upload');
   const recentList = recentlyPlayed.length > 0 ? recentlyPlayed : mockRecentlyPlayed;
+  const featuredTrack = currentTrack ?? tracksList[0];
 
   const handleQuickAccessPlay = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -42,23 +43,39 @@ const Home: React.FC = () => {
         </div>
 
         {/* Hero banner */}
-        <div className="w-full h-[180px] rounded-xl overflow-hidden mb-6 relative group select-none shadow-lg">
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,#0f2027,#203a43,#2c5364)] opacity-90 transition-opacity duration-700 group-hover:opacity-100" />
-          
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-          
-          <div className="absolute inset-0 p-6 flex flex-col justify-end">
-            <h2 className="text-3xl md:text-4xl font-black tracking-tighter text-white mb-1 shadow-black drop-shadow-md">
-              Your music, your rules.
-            </h2>
-            <p className="text-sm font-medium text-white/80 drop-shadow">
-              Discover, play, and vibe.
-            </p>
+        <div className="w-full h-[196px] rounded-2xl overflow-hidden mb-6 relative group select-none shadow-2xl border border-white/[0.08]">
+          <div
+            className="absolute inset-0 opacity-85 transition-all duration-700 group-hover:scale-105"
+            style={{
+              background: featuredTrack?.coverGradient || 'linear-gradient(135deg,#0f2027,#203a43,#2c5364)',
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.28),transparent_55%)]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+
+          <div className="absolute inset-0 p-6 flex flex-col justify-between">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass text-[10px] font-bold uppercase tracking-widest text-brand-green">
+                <span className={`w-1.5 h-1.5 rounded-full bg-brand-green ${isPlaying ? 'animate-ping' : ''}`} />
+                {currentTrack ? 'Now Vibing' : 'Featured Mix'}
+              </span>
+            </div>
+
+            <div>
+              <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-1 drop-shadow-md">
+                {currentTrack ? currentTrack.title : 'Your music, your rules.'}
+              </h2>
+              <p className="text-sm font-medium text-white/80 drop-shadow">
+                {currentTrack
+                  ? `${currentTrack.artist} · ${currentTrack.album}`
+                  : 'Discover, play, and vibe.'}
+              </p>
+            </div>
           </div>
           
           <button
-            onClick={() => playTrack(tracksList[0], tracksList)}
-            className="absolute bottom-6 right-6 w-12 h-12 rounded-full bg-brand-green text-black flex items-center justify-center shadow-brand-glow/40 hover:scale-105 active:scale-95 transition-all z-10 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 duration-300"
+            onClick={() => playTrack(featuredTrack, tracksList)}
+            className="absolute bottom-6 right-6 w-12 h-12 rounded-full bg-brand-green text-black flex items-center justify-center shadow-brand-glow hover:scale-105 active:scale-95 transition-all z-10 opacity-90 group-hover:opacity-100 duration-300"
             aria-label="Play featured mix"
           >
             <Play size={20} fill="currentColor" color="currentColor" className="ml-1" />
@@ -69,7 +86,7 @@ const Home: React.FC = () => {
           {quickAccess.map(item => (
             <div
               key={item.id}
-              className="flex items-center gap-3 rounded bg-dark-card border border-white/[0.01] hover:bg-dark-hover hover:border-white/[0.03] overflow-hidden text-left group cursor-pointer transition-all duration-200 hover:shadow-lg"
+              className="flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.08] hover:border-white/[0.12] overflow-hidden text-left group cursor-pointer transition-all duration-200 hover:shadow-xl"
               onClick={handleQuickAccessPlay}
             >
               {/* Cover coverGradient */}

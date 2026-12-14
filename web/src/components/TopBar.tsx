@@ -52,7 +52,7 @@ const TopBar: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 bg-dark-base/80 backdrop-blur-md border-b border-dark-border flex items-center justify-between px-6 sticky top-0 z-10 w-full select-none">
+      <header className="h-16 bg-dark-base/55 backdrop-blur-xl border-b border-white/[0.06] flex items-center justify-between px-6 sticky top-0 z-10 w-full select-none">
         
         {/* Left side nav controls + Search context */}
         <div className="flex items-center gap-4">

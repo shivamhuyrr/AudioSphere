@@ -9,7 +9,7 @@ const Sidebar: React.FC = () => {
   const location  = useLocation();
   const navigate  = useNavigate();
   const isActive  = (path: string) => location.pathname === path;
-  const { userPlaylists, createPlaylist, playTrack, allTracks } = usePlayer();
+  const { userPlaylists, createPlaylist, playTrack, allTracks, isPlaying } = usePlayer();
   const [showUpload, setShowUpload] = useState(false);
 
   const handleCreatePlaylist = () => {
@@ -20,16 +20,18 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="w-60 bg-black border-r border-dark-border flex flex-col h-full shrink-0 select-none">
+    <aside className="w-60 bg-black/75 backdrop-blur-xl border-r border-white/[0.06] flex flex-col h-full shrink-0 select-none">
 
       {/* Brand logo */}
       <div className="px-6 py-6">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-full bg-brand-green flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shadow-brand-glow">
+          <div className={`w-8 h-8 rounded-full bg-brand-green flex items-center justify-center transition-all duration-300 group-hover:scale-105 shadow-brand-glow ${
+            isPlaying ? 'ring-2 ring-brand-green/40 ring-offset-2 ring-offset-black' : ''
+          }`}>
             <Music size={16} className="text-black" strokeWidth={2.5} />
           </div>
-          <span className="text-lg font-black text-white tracking-tight">
-            Audio<span className="text-brand-green">Sphere</span>
+          <span className="font-display text-lg font-extrabold text-white tracking-tight">
+            Audio<span className="text-gradient">Sphere</span>
           </span>
         </Link>
       </div>
@@ -44,13 +46,16 @@ const Sidebar: React.FC = () => {
           <Link
             key={to}
             to={to}
-            className={`flex items-center gap-4 px-4 py-2.5 text-sm font-semibold rounded-md transition-colors ${
+            className={`relative flex items-center gap-4 px-4 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 ${
               isActive(to)
-                ? 'text-white bg-dark-hover'
-                : 'text-dark-muted hover:text-white hover:bg-dark-hover/60'
+                ? 'text-white bg-white/[0.08] shadow-inner border border-white/[0.06]'
+                : 'text-dark-muted hover:text-white hover:bg-white/[0.04]'
             }`}
           >
-            <Icon size={18} strokeWidth={isActive(to) ? 2.5 : 2} />
+            {isActive(to) && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-brand-green shadow-brand-glow" />
+            )}
+            <Icon size={18} strokeWidth={isActive(to) ? 2.5 : 2} className={isActive(to) ? 'text-brand-green' : ''} />
             {label}
           </Link>
         ))}
