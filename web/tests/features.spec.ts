@@ -109,6 +109,19 @@ test.describe('Advanced Audio Features', () => {
     await expect(page.getByText(/Share song link/i)).toBeVisible();
   });
 
+  test('NowPlaying overlay vinyl mode toggle works', async ({ page }) => {
+    const openBtn = page.getByRole('button', { name: /Open (full screen|now playing)/i });
+    if (await openBtn.count() === 0) return;
+
+    await openBtn.click();
+    await page.waitForTimeout(500);
+
+    const vinylBtn = page.getByRole('button', { name: /Toggle vinyl mode/i });
+    await expect(vinylBtn).toBeVisible();
+    await vinylBtn.click();
+    await expect(page.locator('.animate-vinyl')).toBeVisible();
+  });
+
 });
 
 test.describe('Sidebar', () => {
